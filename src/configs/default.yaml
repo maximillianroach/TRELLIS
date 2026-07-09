@@ -1,0 +1,105 @@
+# Experiment information
+experiment:
+  name: "walk_agent_grpo_hotpot_v1"
+  seed: 42
+  output_dir: "runs/"
+  model: "rl_retrieval"
+
+# Backend
+backend:
+  type: "vllm"
+  base_url: "http://localhost:30000/v1"
+  api_key_env: "API_KEY"
+  request_timeout_s: 60
+  max_retries: 4
+  retry_backoff_s: 2
+
+# Model information - Per role
+models:
+  extractor:
+    name: "gpt-4o-mini"
+    temperature: 0.1
+    max_tokens: 512
+
+  constructor:
+    name: "gpt-4o-mini"
+    temperature: 0.1
+    max_tokens: 256
+
+  walker:
+    name: "qwen2.5-3b-policy"
+    temperature: 0.8
+    max_tokens: 128
+
+  judge:
+    name: "gpt-4o"
+    temperature: 0.0
+
+# Retrieval / Embedding
+retrieval:
+  embed_model: "all-MiniLM-L6-v2"
+  embed_dim: 384
+  store: "chroma"
+  k_candidates: 5
+  k_seed: 3
+  hybrid_bm25_weight: 0.3
+
+# Graph schema
+graph:
+  edge_relations:
+    - elaborates
+    - contradicts
+    - same_entity
+    - temporal_next
+    - causes
+  max_node_chars: 1000
+  dedupe_on_add: true
+
+constructor:
+  operations:
+    - ADD
+    - UPDATE
+    - DELETE
+    - NOOP
+    - LINK
+max_facts_per_turn: 5
+evolve_neighbors: true
+max_neighbors_considered: 5
+
+# Retrieval / walk budgets
+walk:
+  step_budget: 6
+  working_set_cap: 12
+  beam_width: 2
+
+# RL specifications
+rl:
+  algorithm: "grpo"
+  group_size: 8
+  learning_rate: 1.0e-6
+  kl_coef: 0.05
+  batch_size: 16
+  total_steps: 500
+  freeze_constructor: true
+  freeze_walker: false
+  reference_model_path: "checkpoints/sft_walker"
+  eval_every_steps: 25
+
+reward:
+  metric: "f1"
+  correctness_weight: 1.0
+  format_valid_bonus: 0.1
+  over_budget_penalty: 0.2
+  judge_threshold: 0.7
+
+# Data
+data:
+  active_dataset: "hotpotqa"
+  paths:
+    hotpotqa: "data/hotpot/"
+    locomo: "data/locomo10.json"
+    longmemeval: "data/longmemeval_s.json"
+  split_by: "conversation"
+  train_ratio: 0.7
+  val_ratio: 0.15
+  subsample_ratio: 0.05
